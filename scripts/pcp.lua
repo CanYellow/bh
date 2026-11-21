@@ -15,7 +15,7 @@ end
 -- 2. 配置区域
 -- ==========================================
 -- 请在此处配置你的设定文件夹路径 (注意 Windows 路径使用双反斜杠)
-local SOURCE_DIR = "C:\\Your\\Configured\\Source\\Folder"
+local SOURCE_DIR = "D:\\work\\project\\专利案件\\专利管理\\template"
 
 -- ==========================================
 -- 3. 参数解析
@@ -36,7 +36,7 @@ output("任务开始", string.format("准备将 [%s] 的内容复制到 [%s]", S
 -- /I: 如果目标不存在且复制多个文件，则假定目标必须是目录
 -- /Y: 取消提示以确认要覆盖现有目标文件
 -- /H: 复制隐藏文件和系统文件
-local cmd = string.format('xcopy "%s\\*" "%s\\" /E /I /Y /H', SOURCE_DIR, targetDir)
+local cmd = string.format('xcopy "%s\\*" "%s\\" /E /I /H', SOURCE_DIR, targetDir)
 
 local success, result = bh.exec(cmd)
 
