@@ -1,4 +1,4 @@
-﻿package main
+package main
 
 import (
 	"os/exec"
@@ -43,10 +43,14 @@ func apiExec(L *lua.LState) int {
 	cmdStr := L.CheckString(1)
 	
 	// 在 Windows 下通过 cmd.exe 执行复杂命令
-	cmd := exec.Command("cmd", "/C", cmdStr)
+	cmd := exec.Command("cmd")
 	
+	// 核心修复：使用 CmdLine 绕过 Go 的自动转义，原封不动传递双引号
 	// 隐藏黑框 (防止在 bhg 模式下执行命令时突然闪出 cmd 黑框)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		HideWindow: true,
+		CmdLine:    "cmd /C " + cmdStr,
+	}
 
 	out, err := cmd.CombinedOutput()
 	
