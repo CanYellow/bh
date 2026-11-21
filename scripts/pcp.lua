@@ -36,7 +36,8 @@ output("任务开始", string.format("准备将 [%s] 的内容复制到 [%s]", S
 -- /I: 如果目标不存在且复制多个文件，则假定目标必须是目录
 -- /Y: 取消提示以确认要覆盖现有目标文件
 -- /H: 复制隐藏文件和系统文件
-local cmd = string.format('xcopy "%s\\*" "%s\\" /E /I /H', SOURCE_DIR, targetDir)
+-- 注意：目标路径 "%s" 后面不能加 \\，否则在 Windows CMD 中 \" 会转义双引号导致参数解析失败
+local cmd = string.format('xcopy "%s\\*" "%s" /E /I /Y /H', SOURCE_DIR, targetDir)
 
 local success, result = bh.exec(cmd)
 
