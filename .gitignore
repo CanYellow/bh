@@ -90,3 +90,5 @@ desktop.ini
 .LSOverride
 # Linux / WSL
 .Trash-*
+.aider*
+.env
