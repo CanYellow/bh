@@ -9,6 +9,7 @@ import (
 	"unsafe"
 
 	"github.com/yuin/gopher-lua"
+  "layeh.com/gopher-json"
 )
 
 var (
@@ -24,7 +25,7 @@ func main() {
 		fatalError("Path Error", err.Error())
 	}
 	exeName := strings.ToLower(filepath.Base(exePath))
-	isGUI = (exeName == "bhg.exe") // 如果叫 bhg.exe，就是无头模式
+	isGUI = (exeName == "bhg.exe")
 
 	// 2. 全局崩溃拦截
 	defer func() {
@@ -35,16 +36,29 @@ func main() {
 
 	// 3. 检查参数
 	if len(os.Args) < 2 {
-		fatalError("Usage Error", "用法: bh/bhg <子命令> [参数...]\n例如: bh demo test")
+		fatalError("Usage Error", "用法: bh/bhg <子命令> [参数...]\n例如: bh chat ask")
 	}
 	subCommand := os.Args[1]
 
-	// 4. 定位 Lua 脚本 (去父目录的 scripts 下找)
-	baseDir := filepath.Dir(exePath)
-	scriptPath := filepath.Join(baseDir, "scripts", subCommand+".lua")
+	// ==========================================
+	// 4. 定位 Lua 脚本 (核心修改：优先本地 .bh，其次全局 scripts)
+	// ==========================================
+	cwd, err := os.Getwd()
+	if err != nil {
+		fatalError("Path Error", "无法获取当前工作目录: "+err.Error())
+	}
 
-	if _, err := os.Stat(scriptPath); os.IsNotExist(err) {
-		fatalError("Script Not Found", fmt.Sprintf("找不到对应的脚本文件:\n%s", scriptPath))
+	localScriptPath := filepath.Join(cwd, ".bh", subCommand+".lua")
+	baseDir := filepath.Dir(exePath)
+	globalScriptPath := filepath.Join(baseDir, "scripts", subCommand+".lua")
+
+	var scriptPath string
+	if _, err := os.Stat(localScriptPath); err == nil {
+		scriptPath = localScriptPath // 优先使用当前目录的 .bh/xxx.lua
+	} else if _, err := os.Stat(globalScriptPath); err == nil {
+		scriptPath = globalScriptPath // 降级使用全局的 scripts/xxx.lua
+	} else {
+		fatalError("Script Not Found", fmt.Sprintf("找不到对应的脚本文件:\n本地尝试: %s\n全局尝试: %s", localScriptPath, globalScriptPath))
 	}
 
 	// 5. 初始化 Lua 虚拟机
@@ -52,10 +66,16 @@ func main() {
 	defer L.Close()
 	L.OpenLibs() // 加载 Lua 基础库
 
-	// 6. 注册我们的 Windows 自动化核心包 (传入 isGUI 状态)
+	json.Preload(L) // 【新增这一行：将 json 库注入 Lua】
+
+	// 6. 注册我们的 Windows 自动化核心包
 	RegisterBHLib(L, isGUI)
 
-	// 7. 注入命令行参数到 Lua 的 ARGS 全局变量
+
+	// 6. 注册我们的 Windows 自动化核心包
+	RegisterBHLib(L, isGUI)
+
+	// 7. 注入命令行参数到 Lua 的 ARGS 全局变量 (注意：这里把子命令后面的参数传给 Lua)
 	argTable := L.NewTable()
 	for i, arg := range os.Args[2:] {
 		L.RawSet(argTable, lua.LNumber(i+1), lua.LString(arg))
